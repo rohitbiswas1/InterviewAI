@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================
+   AI Interview Assistant - Global Styles
+   ============================================ */
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Dark mode page background */
+html.dark {
+  background-color: #0f172a;
+  color-scheme: dark;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f8fafc;
+  border-radius: 8px;
+}
+
+.dark ::-webkit-scrollbar-track {
+  background: #1e293b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 8px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #475569;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Selection color */
+::selection {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.dark ::selection {
+  background: #4c1d95;
+  color: #e9d5ff;
+}
+
+/* Focus ring */
+*:focus-visible {
+  outline: 2px solid #8b5cf6;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-glow {
+
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.4);
+  }
+
+  50% {
+    box-shadow: 0 0 0 12px rgba(139, 92, 246, 0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.4s ease-out;
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2s infinite;
+}
+
+/* Gradient text utility */
+.text-gradient {
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Glass effect */
+.glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.dark .glass {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(51, 65, 85, 0.3);
+}
+
+/* Grid pattern background */
+.bg-grid-pattern {
+  background-image:
+    linear-gradient(rgba(99, 102, 241, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(99, 102, 241, 0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.dark .bg-grid-pattern {
+  background-image:
+    linear-gradient(rgba(139, 92, 246, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(139, 92, 246, 0.07) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* ============================================================
+   Dark-mode pastel badge / icon background overrides.
+   Light pastel colours (bg-*-50) clash with dark backgrounds.
+   These global overrides replace them with translucent tints.
+   ============================================================ */
+.dark .bg-violet-50  { background-color: rgba(139, 92,  246, 0.18) !important; }
+.dark .bg-blue-50    { background-color: rgba(59,  130, 246, 0.18) !important; }
+.dark .bg-emerald-50 { background-color: rgba(16,  185, 129, 0.18) !important; }
+.dark .bg-amber-50   { background-color: rgba(245, 158,  11, 0.18) !important; }
+.dark .bg-orange-50  { background-color: rgba(249, 115,  22, 0.18) !important; }
+.dark .bg-pink-50    { background-color: rgba(236,  72, 153, 0.18) !important; }
+.dark .bg-indigo-50  { background-color: rgba(99,  102, 241, 0.18) !important; }
+.dark .bg-red-50     { background-color: rgba(239,  68,  68, 0.18) !important; }
+.dark .bg-teal-50    { background-color: rgba(20,  184, 166, 0.18) !important; }
+.dark .bg-cyan-50    { background-color: rgba(6,   182, 212, 0.18) !important; }
+.dark .bg-slate-50   { background-color: rgba(148, 163, 184, 0.10) !important; }
+.dark .bg-slate-100  { background-color: rgba(148, 163, 184, 0.14) !important; }
+.dark .bg-slate-200  { background-color: rgba(148, 163, 184, 0.20) !important; }
+
+/* Tinted text colours already render fine in dark mode. */
+/* Emerald / red / amber tints on status pills */
+.dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.20) !important; }
+.dark .bg-red-100     { background-color: rgba(239, 68,  68, 0.20) !important; }
+.dark .bg-amber-100   { background-color: rgba(245,158,  11, 0.20) !important; }
+.dark .bg-violet-100  { background-color: rgba(139, 92, 246, 0.20) !important; }
