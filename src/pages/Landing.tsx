@@ -87,6 +87,19 @@ export default function Landing() {
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 bg-grid-pattern" />
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-gradient-to-br from-violet-100/40 via-transparent to-indigo-100/40 rounded-full blur-3xl" />
+        <a
+          href="https://github.com/rohitbiswas1"
+          target="_blank"
+          rel="noreferrer"
+          className="fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-3 py-2 text-sm font-semibold text-slate-700 shadow-xl shadow-slate-900/5 backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200"
+        >
+          <img
+            src="https://github.com/rohitbiswas1.png"
+            alt="Rohit Biswas GitHub avatar"
+            className="w-8 h-8 rounded-full ring-1 ring-slate-200 dark:ring-slate-700"
+          />
+          Built by @rohitbiswas1
+        </a>
         
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-24">
           <motion.div
@@ -229,10 +242,27 @@ export default function Landing() {
             <Sparkles className="w-4 h-4 text-violet-500" />
             InterviewAI © {new Date().getFullYear()}
           </div>
-          <div className="flex items-center gap-6 text-sm text-slate-400">
-            <span>Privacy Policy</span>
-            <span>Terms of Service</span>
-            <span>Contact</span>
+          <div className="flex flex-col sm:flex-row items-center gap-6 text-sm text-slate-400">
+            <div className="flex items-center gap-2 text-slate-500 dark:text-slate-300">
+              <img
+                src="https://github.com/rohitbiswas1.png"
+                alt="Rohit Biswas GitHub avatar"
+                className="w-8 h-8 rounded-full ring-1 ring-slate-200 dark:ring-slate-700"
+              />
+              <a
+                href="https://github.com/rohitbiswas1"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-slate-700 dark:text-slate-100"
+              >
+                Made by Rohit Biswas
+              </a>
+            </div>
+            <div className="flex items-center gap-6 text-sm text-slate-400">
+              <span>Privacy Policy</span>
+              <span>Terms of Service</span>
+              <span>Contact</span>
+            </div>
           </div>
         </div>
       </footer>
