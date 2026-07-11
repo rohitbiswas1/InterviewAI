@@ -23,7 +23,7 @@ function logMissingKey() {
 logMissingKey();
 
 let client: any = null;
-const DEFAULT_MODEL = (import.meta.env?.VITE_GEMINI_MODEL || 'gemini-2.5-flash').trim();
+const GEMINI_MODEL = 'gemini-2.5-flash';
 
 function getTextFromResponse(response: any): Promise<string> {
   if (!response) return Promise.resolve('');
@@ -46,7 +46,7 @@ function initGenerative(key: string) {
   GEMINI_API_KEY = key;
   try {
     client = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
-    console.info('[GenAI] Initialized client with model:', DEFAULT_MODEL);
+    console.info('[GenAI] Initialized client with model:', GEMINI_MODEL);
   } catch (err) {
     console.error('[GenAI] Initialization failed:', err);
     client = null;
@@ -71,7 +71,7 @@ function extractJsonFromText(text: string) {
   return payload;
 }
 
-function handleApiError(err: any) {
+function handleApiError(err: any): never {
   console.error('[GenAI] API error:', err?.message || err);
   if (err?.status === 401 || err?.status === 403) throw new Error('Invalid or unauthorized API key for Gemini.');
   if (err?.status === 404) throw new Error('Requested model not found. Update to a supported Gemini model.');
@@ -88,7 +88,7 @@ export async function parseResume(resumeText: string): Promise<ParsedResume> {
   const prompt = `You are an expert resume parser. Extract the following information from the resume text below.\nReturn ONLY valid JSON with this exact structure:\n{\n  "name": "",\n  "email": "",\n  "phone": "",\n  "skills": [],\n  "education": [{"degree": "", "institution": "", "year": "", "gpa": ""}],\n  "experience": [{"title": "", "company": "", "duration": "", "description": "", "highlights": []}],\n  "projects": [{"name": "", "description": "", "technologies": [], "url": ""}],\n  "certifications": [],\n  "summary": ""\n}\n\nResume text:\n${resumeText}`;
 
   try {
-    const result = await client.models.generateContent({ model: DEFAULT_MODEL, contents: prompt });
+    const result = await client.models.generateContent({ model: GEMINI_MODEL, contents: prompt });
     const text = await getTextFromResponse(result);
     const clean = extractJsonFromText(text);
     if (!clean) throw new Error('Empty response from model');
@@ -112,7 +112,7 @@ export async function parseJobDescription(jdText: string): Promise<ParsedJD> {
   const prompt = `You are an expert job description analyzer. Extract key information from the JD below.\nReturn ONLY valid JSON:\n{\n  "title": "",\n  "requiredSkills": [],\n  "preferredSkills": [],\n  "experienceLevel": "",\n  "responsibilities": [],\n  "keywords": [],\n  "educationRequired": ""\n}\n\nJob Description:\n${jdText}`;
 
   try {
-    const result = await client.models.generateContent({ model: DEFAULT_MODEL, contents: prompt });
+    const result = await client.models.generateContent({ model: GEMINI_MODEL, contents: prompt });
     const text = await getTextFromResponse(result);
     const clean = extractJsonFromText(text);
     try {
@@ -138,7 +138,7 @@ export async function calculateATSScore(
   const prompt = `You are an ATS (Applicant Tracking System) expert. Compare the candidate's resume with the job description.\nGive a detailed analysis. Return ONLY valid JSON:\n{\n  "overallScore": <number 0-100>,\n  "skillMatch": <number 0-100>,\n  "experienceMatch": <number 0-100>,\n  "educationMatch": <number 0-100>,\n  "keywordMatch": <number 0-100>,\n  "missingSkills": ["skill1", "skill2"],\n  "matchedSkills": ["skill1", "skill2"],\n  "suggestions": ["suggestion1", "suggestion2"],\n  "detailedFeedback": "detailed paragraph"\n}\n\nResume Skills: ${JSON.stringify(resume.skills)}\nResume Experience: ${JSON.stringify(resume.experience)}\nResume Education: ${JSON.stringify(resume.education)}\n\nJD Required Skills: ${JSON.stringify(jd.requiredSkills)}\nJD Preferred Skills: ${JSON.stringify(jd.preferredSkills)}\nJD Experience Level: ${jd.experienceLevel}\nJD Keywords: ${JSON.stringify(jd.keywords)}`;
 
   try {
-    const result = await client.models.generateContent({ model: DEFAULT_MODEL, contents: prompt });
+    const result = await client.models.generateContent({ model: GEMINI_MODEL, contents: prompt });
     const text = await getTextFromResponse(result);
     const clean = extractJsonFromText(text);
     try {
@@ -166,7 +166,7 @@ export async function generateInterviewQuestions(
   const prompt = `You are an expert technical interviewer at a top tech company. Generate ${count} ${questionType} interview questions for a candidate.\n\nCandidate Skills: ${JSON.stringify(resume.skills)}\nCandidate Experience: ${JSON.stringify(resume.experience.map(e => e.title + ' at ' + e.company))}\nJob Title: ${jd.title}\nRequired Skills: ${JSON.stringify(jd.requiredSkills)}\nExperience Level: ${jd.experienceLevel}\n\nGenerate questions that:\n- Are appropriate for the candidate's experience level\n- Cover key skills from both resume and JD\n- Are realistic interview questions used by top companies\n- Mix easy, medium, and hard difficulty\n\nReturn ONLY valid JSON array:\n[\n  {\n    "text": "question text",\n    "type": "${questionType}",\n    "category": "specific category",\n    "difficulty": "easy|medium|hard",\n    "expectedTopics": ["topic1"],\n    "timeLimit": <seconds, 120-300>\n  }\n]`; 
 
   try {
-    const result = await client.models.generateContent({ model: DEFAULT_MODEL, contents: prompt });
+    const result = await client.models.generateContent({ model: GEMINI_MODEL, contents: prompt });
     const text = await getTextFromResponse(result);
     const clean = extractJsonFromText(text);
     try {
@@ -195,7 +195,7 @@ export async function evaluateAnswer(
   const prompt = `You are an expert interview evaluator. Evaluate the candidate's answer to an interview question.\n\nQuestion: "${question}"\nQuestion Type: ${questionType}\nExpected Topics: ${expectedTopics.join(', ')}\nCandidate's Answer: "${answer}"\n\nReturn ONLY valid JSON with scoring and feedback.`;
 
   try {
-    const result = await client.models.generateContent({ model: DEFAULT_MODEL, contents: prompt });
+    const result = await client.models.generateContent({ model: GEMINI_MODEL, contents: prompt });
     const text = await getTextFromResponse(result);
     const clean = extractJsonFromText(text);
     try {
@@ -221,7 +221,7 @@ export async function getCareerAdvice(
   const prompt = `You are an expert career coach. Based on the candidate's profile and target role, provide career advice.\n\nCandidate Skills: ${JSON.stringify(resume.skills)}\nCandidate Experience: ${JSON.stringify(resume.experience)}\nTarget Role: ${targetRole}\n\nReturn ONLY valid JSON.`;
 
   try {
-    const result = await client.models.generateContent({ model: DEFAULT_MODEL, contents: prompt });
+    const result = await client.models.generateContent({ model: GEMINI_MODEL, contents: prompt });
     const text = await getTextFromResponse(result);
     const clean = extractJsonFromText(text);
     try {
@@ -248,7 +248,7 @@ export async function generateFollowUp(
   const prompt = `You are an expert interviewer. Based on the candidate's previous answer, generate a natural follow-up question.\n\nPrevious Question: "${previousQuestion}"\nCandidate Answer: "${previousAnswer}"\nQuestion Type: ${questionType}\n\nReturn ONLY the follow-up question text, no JSON.`;
 
   try {
-    const result = await client.models.generateContent({ model: DEFAULT_MODEL, contents: prompt });
+    const result = await client.models.generateContent({ model: GEMINI_MODEL, contents: prompt });
     const text = await getTextFromResponse(result);
     return text.trim();
   } catch (err) {
@@ -267,7 +267,7 @@ export async function analyzeCommunicationStyle(
   const prompt = `Analyze the communication style from this interview transcript:\n"${transcript}"\n\nReturn ONLY JSON with pace, clarity, fillerWords and suggestions.`;
 
   try {
-    const result = await client.models.generateContent({ model: DEFAULT_MODEL, contents: prompt });
+    const result = await client.models.generateContent({ model: GEMINI_MODEL, contents: prompt });
     const text = await getTextFromResponse(result);
     const clean = extractJsonFromText(text);
     try {
