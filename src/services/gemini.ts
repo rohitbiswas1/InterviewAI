@@ -1,45 +1,58 @@
 // ============================================
-// Gemini AI Service - API Integration Layer
+// Gemini (Google GenAI) Service - API Integration Layer
+// Migrated to @google/genai (Google Gen AI SDK)
 // ============================================
 
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GoogleGenAI } from '@google/genai';
 import type {
   ParsedResume, ParsedJD, ATSScore, InterviewQuestion,
   AnswerEvaluation, CareerCoachAdvice
 } from '../types';
 
-// Runtime API key handling and model selection with fallbacks
-// Try build-time Vite env first, then runtime localStorage (for onboarding flow)
-// @ts-ignore - Vite provides import.meta.env
-const RUNTIME_KEY = (typeof window !== 'undefined' && window.localStorage) ? window.localStorage.getItem('VITE_GEMINI_API_KEY') : null;
+// Read API key from Vite env at build-time, allow runtime override via localStorage
+// Vite env type is declared in src/vite-env.d.ts
+const RUNTIME_KEY = (typeof window !== 'undefined' && window.localStorage)
+  ? window.localStorage.getItem('VITE_GEMINI_API_KEY')
+  : null;
 let GEMINI_API_KEY = import.meta.env?.VITE_GEMINI_API_KEY || RUNTIME_KEY || '';
 
 function logMissingKey() {
-  if (!GEMINI_API_KEY) console.error('Missing VITE_GEMINI_API_KEY. Create a .env file or set in-app (first-run) with VITE_GEMINI_API_KEY=your_key_here');
+  if (!GEMINI_API_KEY) console.error('Missing VITE_GEMINI_API_KEY. Set VITE_GEMINI_API_KEY in .env or via in-app settings.');
 }
 
 logMissingKey();
 
-let genAI: any = null;
-let model: any = null;
+let client: any = null;
+const DEFAULT_MODEL = (import.meta.env?.VITE_GEMINI_MODEL || 'gemini-2.5-flash').trim();
+
+function getTextFromResponse(response: any): Promise<string> {
+  if (!response) return Promise.resolve('');
+  // response.text may be function or string
+  try {
+    if (typeof response.text === 'function') return Promise.resolve(response.text());
+    if (typeof response.text === 'string') return Promise.resolve(response.text);
+    if (response.response) {
+      if (typeof response.response.text === 'function') return Promise.resolve(response.response.text());
+      if (typeof response.response.text === 'string') return Promise.resolve(response.response.text);
+    }
+  } catch (e) {
+    // fallback
+  }
+  return Promise.resolve('');
+}
 
 function initGenerative(key: string) {
   if (!key) return;
   GEMINI_API_KEY = key;
-  genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
-  // Prefer a supported stable model; fall back if not available
   try {
-    model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
-  } catch (e) {
-    try {
-      model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
-    } catch (e2) {
-      model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
-    }
+    client = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
+    console.info('[GenAI] Initialized client with model:', DEFAULT_MODEL);
+  } catch (err) {
+    console.error('[GenAI] Initialization failed:', err);
+    client = null;
   }
 }
 
-// Initialize if we have a key at module load
 if (GEMINI_API_KEY) initGenerative(GEMINI_API_KEY);
 
 export const isMissingApiKey = () => !GEMINI_API_KEY;
@@ -51,46 +64,42 @@ export function setRuntimeApiKey(key: string) {
   initGenerative(key);
 }
 
+// Helper to normalize and extract JSON from model text responses
+function extractJsonFromText(text: string) {
+  const match = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const payload = (match && match[1]) ? match[1].trim() : text.trim();
+  return payload;
+}
+
+function handleApiError(err: any) {
+  console.error('[GenAI] API error:', err?.message || err);
+  if (err?.status === 401 || err?.status === 403) throw new Error('Invalid or unauthorized API key for Gemini.');
+  if (err?.status === 404) throw new Error('Requested model not found. Update to a supported Gemini model.');
+  if (err?.name === 'FetchError' || err?.code === 'ENOTFOUND') throw new Error('Network error contacting Gemini API.');
+  throw err;
+}
+
 // ============================================
 // Resume Parsing
 // ============================================
 
 export async function parseResume(resumeText: string): Promise<ParsedResume> {
-  if (!model) throw new Error('Generative model not initialized. Set VITE_GEMINI_API_KEY in .env or in-app settings.');
-  const prompt = `You are an expert resume parser. Extract the following information from the resume text below. 
-Return ONLY valid JSON with this exact structure:
-{
-  "name": "",
-  "email": "",
-  "phone": "",
-  "skills": [],
-  "education": [{"degree": "", "institution": "", "year": "", "gpa": ""}],
-  "experience": [{"title": "", "company": "", "duration": "", "description": "", "highlights": []}],
-  "projects": [{"name": "", "description": "", "technologies": [], "url": ""}],
-  "certifications": [],
-  "summary": ""
-}
+  if (!client) throw new Error('Generative client not initialized. Set VITE_GEMINI_API_KEY.');
+  const prompt = `You are an expert resume parser. Extract the following information from the resume text below.\nReturn ONLY valid JSON with this exact structure:\n{\n  "name": "",\n  "email": "",\n  "phone": "",\n  "skills": [],\n  "education": [{"degree": "", "institution": "", "year": "", "gpa": ""}],\n  "experience": [{"title": "", "company": "", "duration": "", "description": "", "highlights": []}],\n  "projects": [{"name": "", "description": "", "technologies": [], "url": ""}],\n  "certifications": [],\n  "summary": ""\n}\n\nResume text:\n${resumeText}`;
 
-Resume text:
-${resumeText}`;
-
-  const result = await model.generateContent(prompt);
-  const response = result.response;
-  const text = response.text();
-  
-  // Extract JSON from markdown code blocks if present
-  const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, text];
-  const cleanJson = (jsonMatch[1] || text).trim();
-  
   try {
-    return JSON.parse(cleanJson) as ParsedResume;
-  } catch {
-    // Fallback: return basic extraction
-    return {
-      name: '', email: '', phone: '',
-      skills: [], education: [], experience: [],
-      projects: [], certifications: [], summary: ''
-    };
+    const result = await client.models.generateContent({ model: DEFAULT_MODEL, contents: prompt });
+    const text = await getTextFromResponse(result);
+    const clean = extractJsonFromText(text);
+    if (!clean) throw new Error('Empty response from model');
+    try {
+      return JSON.parse(clean) as ParsedResume;
+    } catch (e) {
+      console.warn('[GenAI] parseResume: failed to parse JSON:', e);
+      return { name: '', email: '', phone: '', skills: [], education: [], experience: [], projects: [], certifications: [], summary: '' };
+    }
+  } catch (err) {
+    handleApiError(err);
   }
 }
 
@@ -99,35 +108,21 @@ ${resumeText}`;
 // ============================================
 
 export async function parseJobDescription(jdText: string): Promise<ParsedJD> {
-  if (!model) throw new Error('Generative model not initialized.');
-  const prompt = `You are an expert job description analyzer. Extract key information from the JD below.
-Return ONLY valid JSON:
-{
-  "title": "",
-  "requiredSkills": [],
-  "preferredSkills": [],
-  "experienceLevel": "",
-  "responsibilities": [],
-  "keywords": [],
-  "educationRequired": ""
-}
+  if (!client) throw new Error('Generative client not initialized.');
+  const prompt = `You are an expert job description analyzer. Extract key information from the JD below.\nReturn ONLY valid JSON:\n{\n  "title": "",\n  "requiredSkills": [],\n  "preferredSkills": [],\n  "experienceLevel": "",\n  "responsibilities": [],\n  "keywords": [],\n  "educationRequired": ""\n}\n\nJob Description:\n${jdText}`;
 
-Job Description:
-${jdText}`;
-
-  const result = await model.generateContent(prompt);
-  const text = result.response.text();
-  const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, text];
-  const cleanJson = (jsonMatch[1] || text).trim();
-  
   try {
-    return JSON.parse(cleanJson) as ParsedJD;
-  } catch {
-    return {
-      title: '', requiredSkills: [], preferredSkills: [],
-      experienceLevel: '', responsibilities: [], keywords: [],
-      educationRequired: ''
-    };
+    const result = await client.models.generateContent({ model: DEFAULT_MODEL, contents: prompt });
+    const text = await getTextFromResponse(result);
+    const clean = extractJsonFromText(text);
+    try {
+      return JSON.parse(clean) as ParsedJD;
+    } catch (e) {
+      console.warn('[GenAI] parseJobDescription: failed to parse JSON:', e);
+      return { title: '', requiredSkills: [], preferredSkills: [], experienceLevel: '', responsibilities: [], keywords: [], educationRequired: '' };
+    }
+  } catch (err) {
+    handleApiError(err);
   }
 }
 
@@ -139,44 +134,21 @@ export async function calculateATSScore(
   resume: ParsedResume,
   jd: ParsedJD
 ): Promise<ATSScore> {
-  if (!model) throw new Error('Generative model not initialized.');
-  const prompt = `You are an ATS (Applicant Tracking System) expert. Compare the candidate's resume with the job description.
-Give a detailed analysis. Return ONLY valid JSON:
-{
-  "overallScore": <number 0-100>,
-  "skillMatch": <number 0-100>,
-  "experienceMatch": <number 0-100>,
-  "educationMatch": <number 0-100>,
-  "keywordMatch": <number 0-100>,
-  "missingSkills": ["skill1", "skill2"],
-  "matchedSkills": ["skill1", "skill2"],
-  "suggestions": ["suggestion1", "suggestion2"],
-  "detailedFeedback": "detailed paragraph"
-}
+  if (!client) throw new Error('Generative client not initialized.');
+  const prompt = `You are an ATS (Applicant Tracking System) expert. Compare the candidate's resume with the job description.\nGive a detailed analysis. Return ONLY valid JSON:\n{\n  "overallScore": <number 0-100>,\n  "skillMatch": <number 0-100>,\n  "experienceMatch": <number 0-100>,\n  "educationMatch": <number 0-100>,\n  "keywordMatch": <number 0-100>,\n  "missingSkills": ["skill1", "skill2"],\n  "matchedSkills": ["skill1", "skill2"],\n  "suggestions": ["suggestion1", "suggestion2"],\n  "detailedFeedback": "detailed paragraph"\n}\n\nResume Skills: ${JSON.stringify(resume.skills)}\nResume Experience: ${JSON.stringify(resume.experience)}\nResume Education: ${JSON.stringify(resume.education)}\n\nJD Required Skills: ${JSON.stringify(jd.requiredSkills)}\nJD Preferred Skills: ${JSON.stringify(jd.preferredSkills)}\nJD Experience Level: ${jd.experienceLevel}\nJD Keywords: ${JSON.stringify(jd.keywords)}`;
 
-Resume Skills: ${JSON.stringify(resume.skills)}
-Resume Experience: ${JSON.stringify(resume.experience)}
-Resume Education: ${JSON.stringify(resume.education)}
-
-JD Required Skills: ${JSON.stringify(jd.requiredSkills)}
-JD Preferred Skills: ${JSON.stringify(jd.preferredSkills)}
-JD Experience Level: ${jd.experienceLevel}
-JD Keywords: ${JSON.stringify(jd.keywords)}`;
-
-  const result = await model.generateContent(prompt);
-  const text = result.response.text();
-  const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, text];
-  const cleanJson = (jsonMatch[1] || text).trim();
-  
   try {
-    return JSON.parse(cleanJson) as ATSScore;
-  } catch {
-    return {
-      overallScore: 0, skillMatch: 0, experienceMatch: 0,
-      educationMatch: 0, keywordMatch: 0,
-      missingSkills: [], matchedSkills: [],
-      suggestions: [], detailedFeedback: ''
-    };
+    const result = await client.models.generateContent({ model: DEFAULT_MODEL, contents: prompt });
+    const text = await getTextFromResponse(result);
+    const clean = extractJsonFromText(text);
+    try {
+      return JSON.parse(clean) as ATSScore;
+    } catch (e) {
+      console.warn('[GenAI] calculateATSScore: failed to parse JSON:', e);
+      return { overallScore: 0, skillMatch: 0, experienceMatch: 0, educationMatch: 0, keywordMatch: 0, missingSkills: [], matchedSkills: [], suggestions: [], detailedFeedback: '' };
+    }
+  } catch (err) {
+    handleApiError(err);
   }
 }
 
@@ -190,46 +162,22 @@ export async function generateInterviewQuestions(
   questionType: string,
   count: number = 5
 ): Promise<InterviewQuestion[]> {
-  if (!model) throw new Error('Generative model not initialized.');
-  const prompt = `You are an expert technical interviewer at a top tech company. Generate ${count} ${questionType} interview questions for a candidate.
+  if (!client) throw new Error('Generative client not initialized.');
+  const prompt = `You are an expert technical interviewer at a top tech company. Generate ${count} ${questionType} interview questions for a candidate.\n\nCandidate Skills: ${JSON.stringify(resume.skills)}\nCandidate Experience: ${JSON.stringify(resume.experience.map(e => e.title + ' at ' + e.company))}\nJob Title: ${jd.title}\nRequired Skills: ${JSON.stringify(jd.requiredSkills)}\nExperience Level: ${jd.experienceLevel}\n\nGenerate questions that:\n- Are appropriate for the candidate's experience level\n- Cover key skills from both resume and JD\n- Are realistic interview questions used by top companies\n- Mix easy, medium, and hard difficulty\n\nReturn ONLY valid JSON array:\n[\n  {\n    "text": "question text",\n    "type": "${questionType}",\n    "category": "specific category",\n    "difficulty": "easy|medium|hard",\n    "expectedTopics": ["topic1"],\n    "timeLimit": <seconds, 120-300>\n  }\n]`; 
 
-Candidate Skills: ${JSON.stringify(resume.skills)}
-Candidate Experience: ${JSON.stringify(resume.experience.map(e => e.title + ' at ' + e.company))}
-Job Title: ${jd.title}
-Required Skills: ${JSON.stringify(jd.requiredSkills)}
-Experience Level: ${jd.experienceLevel}
-
-Generate questions that:
-- Are appropriate for the candidate's experience level
-- Cover key skills from both resume and JD
-- Are realistic interview questions used by top companies
-- Mix easy, medium, and hard difficulty
-
-Return ONLY valid JSON array:
-[
-  {
-    "text": "question text",
-    "type": "${questionType}",
-    "category": "specific category",
-    "difficulty": "easy|medium|hard",
-    "expectedTopics": ["topic1"],
-    "timeLimit": <seconds, 120-300>
-  }
-]`;
-
-  const result = await model.generateContent(prompt);
-  const text = result.response.text();
-  const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, text];
-  const cleanJson = (jsonMatch[1] || text).trim();
-  
   try {
-    const questions = JSON.parse(cleanJson) as InterviewQuestion[];
-    return questions.map((q, i) => ({
-      ...q,
-      id: `q-${Date.now()}-${i}`,
-    }));
-  } catch {
-    return [];
+    const result = await client.models.generateContent({ model: DEFAULT_MODEL, contents: prompt });
+    const text = await getTextFromResponse(result);
+    const clean = extractJsonFromText(text);
+    try {
+      const questions = JSON.parse(clean) as InterviewQuestion[];
+      return questions.map((q, i) => ({ ...q, id: `q-${Date.now()}-${i}` }));
+    } catch (e) {
+      console.warn('[GenAI] generateInterviewQuestions: failed to parse JSON', e);
+      return [];
+    }
+  } catch (err) {
+    handleApiError(err);
   }
 }
 
@@ -243,52 +191,21 @@ export async function evaluateAnswer(
   questionType: string,
   expectedTopics: string[]
 ): Promise<AnswerEvaluation> {
-  if (!model) throw new Error('Generative model not initialized.');
-  const prompt = `You are an expert interview evaluator. Evaluate the candidate's answer to an interview question.
+  if (!client) throw new Error('Generative client not initialized.');
+  const prompt = `You are an expert interview evaluator. Evaluate the candidate's answer to an interview question.\n\nQuestion: "${question}"\nQuestion Type: ${questionType}\nExpected Topics: ${expectedTopics.join(', ')}\nCandidate's Answer: "${answer}"\n\nReturn ONLY valid JSON with scoring and feedback.`;
 
-Question: "${question}"
-Question Type: ${questionType}
-Expected Topics: ${expectedTopics.join(', ')}
-Candidate's Answer: "${answer}"
-
-Evaluate on:
-- Technical Accuracy (1-10): Is the answer technically correct?
-- Communication (1-10): Is it well-communicated and structured?
-- Confidence (1-10): Does the answer sound confident?
-- Relevance (1-10): How relevant is the answer to the question?
-- Clarity (1-10): Is the answer clear and easy to follow?
-- Grammar (1-10): Is the grammar and language appropriate?
-
-Return ONLY valid JSON:
-{
-  "score": <overall 0-10>,
-  "technicalAccuracy": <0-10>,
-  "communication": <0-10>,
-  "confidence": <0-10>,
-  "relevance": <0-10>,
-  "clarity": <0-10>,
-  "grammar": <0-10>,
-  "feedback": "constructive feedback paragraph",
-  "betterAnswer": "a model answer example",
-  "improvementSuggestions": ["suggestion1", "suggestion2"],
-  "keyStrengths": ["strength1"],
-  "areasToImprove": ["area1"]
-}`;
-
-  const result = await model.generateContent(prompt);
-  const text = result.response.text();
-  const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, text];
-  const cleanJson = (jsonMatch[1] || text).trim();
-  
   try {
-    return JSON.parse(cleanJson) as AnswerEvaluation;
-  } catch {
-    return {
-      score: 0, technicalAccuracy: 0, communication: 0,
-      confidence: 0, relevance: 0, clarity: 0, grammar: 0,
-      feedback: 'Unable to evaluate.', betterAnswer: '',
-      improvementSuggestions: [], keyStrengths: [], areasToImprove: []
-    };
+    const result = await client.models.generateContent({ model: DEFAULT_MODEL, contents: prompt });
+    const text = await getTextFromResponse(result);
+    const clean = extractJsonFromText(text);
+    try {
+      return JSON.parse(clean) as AnswerEvaluation;
+    } catch (e) {
+      console.warn('[GenAI] evaluateAnswer: failed to parse JSON', e);
+      return { score: 0, technicalAccuracy: 0, communication: 0, confidence: 0, relevance: 0, clarity: 0, grammar: 0, feedback: 'Unable to evaluate.', betterAnswer: '', improvementSuggestions: [], keyStrengths: [], areasToImprove: [] };
+    }
+  } catch (err) {
+    handleApiError(err);
   }
 }
 
@@ -300,38 +217,21 @@ export async function getCareerAdvice(
   resume: ParsedResume,
   targetRole: string
 ): Promise<CareerCoachAdvice> {
-  if (!model) throw new Error('Generative model not initialized.');
-  const prompt = `You are an expert career coach. Based on the candidate's profile and target role, provide career advice.
+  if (!client) throw new Error('Generative client not initialized.');
+  const prompt = `You are an expert career coach. Based on the candidate's profile and target role, provide career advice.\n\nCandidate Skills: ${JSON.stringify(resume.skills)}\nCandidate Experience: ${JSON.stringify(resume.experience)}\nTarget Role: ${targetRole}\n\nReturn ONLY valid JSON.`;
 
-Candidate Skills: ${JSON.stringify(resume.skills)}
-Candidate Experience: ${JSON.stringify(resume.experience)}
-Target Role: ${targetRole}
-
-Return ONLY valid JSON:
-{
-  "skillsToImprove": ["skill1", "skill2"],
-  "learningRoadmap": [
-    {"topic": "topic", "priority": "high|medium|low", "estimatedTime": "2 weeks", "resources": ["url"]}
-  ],
-  "recommendedProjects": [
-    {"title": "project", "description": "desc", "technologies": ["tech"], "difficulty": "beginner|intermediate|advanced", "relevance": "why relevant"}
-  ],
-  "interviewTips": ["tip1", "tip2"],
-  "resumeSuggestions": ["suggestion1"]
-}`;
-
-  const result = await model.generateContent(prompt);
-  const text = result.response.text();
-  const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, text];
-  const cleanJson = (jsonMatch[1] || text).trim();
-  
   try {
-    return JSON.parse(cleanJson) as CareerCoachAdvice;
-  } catch {
-    return {
-      skillsToImprove: [], learningRoadmap: [],
-      recommendedProjects: [], interviewTips: [], resumeSuggestions: []
-    };
+    const result = await client.models.generateContent({ model: DEFAULT_MODEL, contents: prompt });
+    const text = await getTextFromResponse(result);
+    const clean = extractJsonFromText(text);
+    try {
+      return JSON.parse(clean) as CareerCoachAdvice;
+    } catch (e) {
+      console.warn('[GenAI] getCareerAdvice: failed to parse JSON', e);
+      return { skillsToImprove: [], learningRoadmap: [], recommendedProjects: [], interviewTips: [], resumeSuggestions: [] };
+    }
+  } catch (err) {
+    handleApiError(err);
   }
 }
 
@@ -344,50 +244,41 @@ export async function generateFollowUp(
   previousAnswer: string,
   questionType: string
 ): Promise<string> {
-  if (!model) throw new Error('Generative model not initialized.');
-  const prompt = `You are an expert interviewer. Based on the candidate's previous answer, generate a natural follow-up question.
+  if (!client) throw new Error('Generative client not initialized.');
+  const prompt = `You are an expert interviewer. Based on the candidate's previous answer, generate a natural follow-up question.\n\nPrevious Question: "${previousQuestion}"\nCandidate Answer: "${previousAnswer}"\nQuestion Type: ${questionType}\n\nReturn ONLY the follow-up question text, no JSON.`;
 
-Previous Question: "${previousQuestion}"
-Candidate Answer: "${previousAnswer}"
-Question Type: ${questionType}
-
-Generate ONE follow-up question that:
-- Digs deeper into the candidate's answer
-- Is natural and conversational
-- Probes for more specific details
-
-Return ONLY the follow-up question text, no JSON, no explanation.`;
-
-  const result = await model.generateContent(prompt);
-  return result.response.text().trim();
+  try {
+    const result = await client.models.generateContent({ model: DEFAULT_MODEL, contents: prompt });
+    const text = await getTextFromResponse(result);
+    return text.trim();
+  } catch (err) {
+    handleApiError(err);
+  }
 }
 
 // ============================================
-// Speech Analysis (mock - would use Whisper in backend)
+// Speech Analysis (mock)
 // ============================================
 
 export async function analyzeCommunicationStyle(
   transcript: string
 ): Promise<{ pace: string; clarity: string; fillerWords: number; suggestions: string[] }> {
-  if (!model) throw new Error('Generative model not initialized.');
-  const prompt = `Analyze the communication style from this interview transcript:
-"${transcript}"
+  if (!client) throw new Error('Generative client not initialized.');
+  const prompt = `Analyze the communication style from this interview transcript:\n"${transcript}"\n\nReturn ONLY JSON with pace, clarity, fillerWords and suggestions.`;
 
-Return ONLY JSON:
-{
-  "pace": "fast|moderate|slow",
-  "clarity": "high|medium|low",
-  "fillerWords": <count>,
-  "suggestions": ["tip1"]
-}`;
-
-  const result = await model.generateContent(prompt);
-  const text = result.response.text();
-  const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, text];
-  
   try {
-    return JSON.parse((jsonMatch[1] || text).trim());
-  } catch {
-    return { pace: 'moderate', clarity: 'medium', fillerWords: 0, suggestions: [] };
+    const result = await client.models.generateContent({ model: DEFAULT_MODEL, contents: prompt });
+    const text = await getTextFromResponse(result);
+    const clean = extractJsonFromText(text);
+    try {
+      return JSON.parse(clean);
+    } catch (e) {
+      console.warn('[GenAI] analyzeCommunicationStyle: failed to parse JSON', e);
+      return { pace: 'moderate', clarity: 'medium', fillerWords: 0, suggestions: [] };
+    }
+  } catch (err) {
+    handleApiError(err);
   }
 }
+
+export default null;
