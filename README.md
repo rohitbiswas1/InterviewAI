@@ -14,6 +14,17 @@
 
 ---
 
+## 🌐 Live Demo
+
+🚀 **Try InterviewAI online:**
+
+**https://interviewai6.vercel.app/dashboard**
+
+> Experience AI-powered mock interviews, resume analysis, session analytics, and real-time feedback directly in your browser.
+
+---
+---
+
 ## 📋 Table of Contents
 
 - [Overview](#-overview)
