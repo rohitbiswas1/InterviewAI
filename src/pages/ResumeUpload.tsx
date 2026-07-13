@@ -19,9 +19,11 @@ async function extractTextFromFile(file: File): Promise<string> {
   if (ext === 'pdf') {
     // Dynamically import pdfjs-dist to extract text from PDF
     const pdfjsLib = await import('pdfjs-dist');
-    // Use local worker bundled with pdfjs-dist (Vite resolves ?url to a static asset path)
-    const workerUrl = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
-    pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl.default;
+    // Use the unpkg CDN worker matching the installed pdfjs-dist version.
+    // This avoids ?url imports and new URL(import.meta.url) — both of which
+    // confuse the VS Code TS language server when the file is opened standalone.
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://unpkg.com/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
 
     const arrayBuffer = await file.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
@@ -100,6 +102,13 @@ export default function ResumeUpload() {
 
   const handleSave = () => {
     if (!parsedData || !user) return;
+    const duplicate = resumes.some(
+      r => r.userId === user.id && r.fileName === fileName
+    );
+    if (duplicate) {
+      setError(`A resume named "${fileName}" is already saved. Delete it first or rename the file.`);
+      return;
+    }
     const resume: Resume = {
       id: `resume-${Date.now()}`,
       userId: user.id,

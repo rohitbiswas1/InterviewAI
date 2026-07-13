@@ -145,7 +145,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // FIX 4: Only depend on interviews — refreshAnalyticsInternal is stable
   useEffect(() => {
     refreshAnalyticsInternal();
-  }, [interviews]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [interviews, refreshAnalyticsInternal]);
 
   return (
     <AppContext.Provider value={{

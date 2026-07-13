@@ -12,6 +12,8 @@ const navLinks = [
   { path: '/ats-score', label: 'ATS Score', icon: '🎯' },
   { path: '/interview', label: 'Interview', icon: '🎤' },
   { path: '/career-coach', label: 'Career Coach', icon: '🚀' },
+  { path: '/analytics', label: 'Analytics', icon: '📈' },
+  { path: '/history', label: 'History', icon: '🕘' },
 ];
 
 export default function Navbar() {

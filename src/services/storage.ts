@@ -42,7 +42,10 @@ function setItem<T>(key: string, value: T): void {
 interface StoredCredential {
   id: string;
   email: string;
-  passwordHash: string; // btoa encoding (minimal obfuscation for local-only app)
+  // WARNING: btoa is Base64 encoding, NOT a cryptographic hash.
+  // Stored passwords are trivially reversible via atob() in DevTools.
+  // Before any real deployment, replace hashPassword() with crypto.subtle.digest('SHA-256', ...)
+  passwordHash: string;
   name: string;
   avatar: string;
   createdAt: string;

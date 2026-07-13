@@ -15,16 +15,18 @@ function CircularScore({ score, label }: { score: number; label: string }) {
 
   return (
     <div className="flex flex-col items-center">
-      <svg width="90" height="90" className="transform -rotate-90">
-        <circle cx="45" cy="45" r={radius} fill="none" stroke="#f1f5f9" strokeWidth="6" />
-        <circle
-          cx="45" cy="45" r={radius} fill="none" stroke={color} strokeWidth="6"
-          strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset}
-          className="transition-all duration-1000 ease-out"
-        />
-      </svg>
-      <div className="absolute mt-[-70px] text-center">
-        <span className="text-xl font-bold text-slate-800 dark:text-slate-100">{score}%</span>
+      <div className="relative w-[90px] h-[90px]">
+        <svg width="90" height="90" className="transform -rotate-90">
+          <circle cx="45" cy="45" r={radius} fill="none" stroke="#f1f5f9" strokeWidth="6" />
+          <circle
+            cx="45" cy="45" r={radius} fill="none" stroke={color} strokeWidth="6"
+            strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset}
+            className="transition-all duration-1000 ease-out"
+          />
+        </svg>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <span className="text-xl font-bold text-slate-800 dark:text-slate-100">{score}%</span>
+        </div>
       </div>
       <p className="text-xs text-slate-500 font-medium mt-1">{label}</p>
     </div>

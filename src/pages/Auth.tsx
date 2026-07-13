@@ -54,10 +54,9 @@ export default function Auth() {
     }
   }, [googleLogin, navigate]);
 
-  if (isAuthenticated) {
-    navigate('/dashboard');
-    return null;
-  }
+  useEffect(() => {
+    if (isAuthenticated) navigate('/dashboard');
+  }, [isAuthenticated, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,7 +76,7 @@ export default function Auth() {
     if (success) {
       navigate('/dashboard');
     } else {
-      setError(isLogin ? 'Invalid credentials. Try "test@email.com" / "password123"' : 'Please fill all fields. Password must be 6+ characters.');
+      setError(isLogin ? 'Account not found or wrong password. Check your credentials or sign up.' : 'Please fill all fields. Password must be 6+ characters.');
     }
     setLoading(false);
   };
@@ -211,7 +210,7 @@ export default function Auth() {
           <div ref={googleBtnRef} className="flex justify-center" />
 
           <p className="text-xs text-slate-400 dark:text-slate-500 text-center mt-6">
-            Demo: Use any email and password (6+ chars) to sign in
+            New here? Sign up with any email and a 6+ character password to get started.
           </p>
         </motion.div>
 

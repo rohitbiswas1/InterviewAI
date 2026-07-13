@@ -20,14 +20,39 @@ export default function AnalyticsPage() {
     type: t.interviewType,
   }));
 
-  const topicData = [
-    { topic: 'Technical', score: 7.5, fullMark: 10 },
-    { topic: 'Communication', score: 6.8, fullMark: 10 },
-    { topic: 'Problem Solving', score: 8.0, fullMark: 10 },
-    { topic: 'System Design', score: 5.5, fullMark: 10 },
-    { topic: 'Behavioral', score: 7.2, fullMark: 10 },
-    { topic: 'Coding', score: 7.8, fullMark: 10 },
-  ];
+  // Derive per-dimension averages from completed interview evaluations
+  const completedInterviews = interviews.filter(
+    i => i.status === 'completed' || i.status === 'evaluated'
+  );
+  const allEvals = completedInterviews.flatMap(i =>
+    i.rounds.flatMap(r => r.questions.map(q => q.evaluation).filter(Boolean))
+  ) as NonNullable<(typeof completedInterviews)[0]['rounds'][0]['questions'][0]['evaluation']>[];
+
+  function avgField(field: keyof typeof allEvals[0]): number {
+    if (allEvals.length === 0) return 0;
+    return (
+      allEvals.reduce((sum, e) => sum + ((e[field] as number) || 0), 0) / allEvals.length
+    );
+  }
+
+  const topicData = allEvals.length > 0
+    ? [
+        { topic: 'Technical', score: parseFloat(avgField('technicalAccuracy').toFixed(1)), fullMark: 10 },
+        { topic: 'Communication', score: parseFloat(avgField('communication').toFixed(1)), fullMark: 10 },
+        { topic: 'Relevance', score: parseFloat(avgField('relevance').toFixed(1)), fullMark: 10 },
+        { topic: 'Clarity', score: parseFloat(avgField('clarity').toFixed(1)), fullMark: 10 },
+        { topic: 'Confidence', score: parseFloat(avgField('confidence').toFixed(1)), fullMark: 10 },
+        { topic: 'Grammar', score: parseFloat(avgField('grammar').toFixed(1)), fullMark: 10 },
+      ]
+    : [
+        // Shown as placeholder baseline before any interviews are completed
+        { topic: 'Technical', score: 0, fullMark: 10 },
+        { topic: 'Communication', score: 0, fullMark: 10 },
+        { topic: 'Relevance', score: 0, fullMark: 10 },
+        { topic: 'Clarity', score: 0, fullMark: 10 },
+        { topic: 'Confidence', score: 0, fullMark: 10 },
+        { topic: 'Grammar', score: 0, fullMark: 10 },
+      ];
 
   const scoreDistribution = [
     { name: '9-10', value: interviews.filter(i => (i.overallScore || 0) >= 9).length, color: '#10b981' },
