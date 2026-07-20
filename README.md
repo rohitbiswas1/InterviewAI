@@ -18,7 +18,7 @@
 
 🚀 **Try InterviewAI online:**
 
-**https://interviewai6.vercel.app/dashboard**
+**[https://interviewai6.vercel.app/dashboard](https://interviewai6.vercel.app/)**
 
 > Experience AI-powered mock interviews, resume analysis, session analytics, and real-time feedback directly in your browser.
 
