@@ -157,3 +157,86 @@ html.dark {
 .dark .bg-red-100     { background-color: rgba(239, 68,  68, 0.20) !important; }
 .dark .bg-amber-100   { background-color: rgba(245,158,  11, 0.20) !important; }
 .dark .bg-violet-100  { background-color: rgba(139, 92, 246, 0.20) !important; }
+/* ============================================================
+   Glossy slightly-dark theme (default).
+   Soft ink background, glassmorphism surfaces, glossy accents.
+   ============================================================ */
+html.dark {
+  background-color: #12162b;
+}
+.dark body {
+  background:
+    radial-gradient(900px 500px at 15% -10%, rgba(124, 58, 237, 0.22), transparent 60%),
+    radial-gradient(800px 450px at 90% 0%, rgba(79, 70, 229, 0.18), transparent 60%),
+    radial-gradient(700px 500px at 50% 110%, rgba(168, 85, 247, 0.10), transparent 60%),
+    linear-gradient(160deg, #141830 0%, #12162b 45%, #0f1226 100%);
+  background-attachment: fixed;
+  color: #e7eaf6;
+}
+
+/* Glass surfaces: cards/panels that were flat slate/white in dark mode */
+.dark .bg-white,
+.dark .dark\:bg-slate-800,
+.dark .dark\:bg-slate-700 {
+  background-color: rgba(255, 255, 255, 0.055) !important;
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.dark .dark\:bg-slate-900,
+.dark .dark\:bg-slate-900\/80,
+.dark .dark\:bg-slate-900\/95 {
+  background-color: rgba(20, 24, 48, 0.72) !important;
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+}
+.dark .dark\:bg-slate-600 { background-color: rgba(255, 255, 255, 0.12) !important; }
+
+/* Soft borders */
+.dark .border-slate-100, .dark .border-slate-200,
+.dark .dark\:border-slate-700, .dark .dark\:border-slate-600 {
+  border-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+/* Readable text on dark (many elements only set light-mode colours) */
+.dark .text-slate-900, .dark .text-slate-800 { color: #f1f3fb !important; }
+.dark .text-slate-700 { color: #d6daee !important; }
+.dark .text-slate-600 { color: #b9c0dd !important; }
+.dark .text-slate-500 { color: #a3abd0 !important; }
+.dark .text-slate-400 { color: #98a2c8 !important; }
+.dark .text-violet-600, .dark .text-violet-700 { color: #c4b5fd !important; }
+.dark .text-emerald-600, .dark .text-emerald-700 { color: #6ee7b7 !important; }
+.dark .text-amber-600, .dark .text-amber-700 { color: #fcd34d !important; }
+.dark .text-red-600 { color: #fca5a5 !important; }
+
+/* Glass inputs */
+.dark input, .dark textarea, .dark select {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #eef0fa !important;
+  backdrop-filter: blur(12px);
+}
+.dark input::placeholder, .dark textarea::placeholder { color: #8b93b8 !important; }
+.dark input:focus, .dark textarea:focus, .dark select:focus {
+  border-color: rgba(167, 139, 250, 0.7) !important;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25);
+  outline: none;
+}
+
+/* Glossy gradient text + glass utility upgrade */
+.dark .text-gradient {
+  background: linear-gradient(120deg, #c4b5fd, #818cf8 55%, #e879f9);
+  -webkit-background-clip: text; background-clip: text;
+}
+.dark .glass {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+.dark .bg-grid-pattern {
+  background-image:
+    linear-gradient(rgba(167, 139, 250, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(167, 139, 250, 0.06) 1px, transparent 1px);
+}
