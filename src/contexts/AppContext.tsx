@@ -37,7 +37,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [interviews, setInterviews] = useState<Interview[]>(storage.getInterviews());
   const [analytics, setAnalytics] = useState<Analytics>(storage.getAnalytics());
 
-  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true');
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') !== 'false') // glossy dark is the default theme);
 
   const toggleDarkMode = useCallback(() => {
     setDarkMode(prev => {

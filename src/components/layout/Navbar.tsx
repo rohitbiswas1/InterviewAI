@@ -24,7 +24,7 @@ export default function Navbar() {
   if (!isAuthenticated) return null;
 
   return (
-    <nav className="sticky top-0 z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-100 dark:border-slate-700">
+    <nav className="sticky top-0 z-50 bg-white/80 dark:bg-[#141830]/70 backdrop-blur-xl dark:backdrop-blur-2xl border-b border-slate-100 dark:border-white/10 dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}

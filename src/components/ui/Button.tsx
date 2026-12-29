@@ -14,7 +14,7 @@ interface ButtonProps {
 }
 
 const variants = {
-  primary: 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700 shadow-lg shadow-indigo-200/50 dark:shadow-indigo-900/30',
+  primary: 'bg-gradient-to-b from-violet-500 via-violet-600 to-indigo-600 text-white hover:from-violet-400 hover:via-violet-500 hover:to-indigo-500 shadow-lg shadow-indigo-200/50 dark:shadow-[0_8px_24px_rgba(124,58,237,0.45),inset_0_1px_0_rgba(255,255,255,0.35)] border border-white/20',
   secondary: 'bg-slate-800 dark:bg-slate-700 text-white hover:bg-slate-700 dark:hover:bg-slate-600 shadow-lg shadow-slate-200/50 dark:shadow-slate-900/30',
   outline: 'border-2 border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:border-violet-300 dark:hover:border-violet-500 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-900/20',
   ghost: 'text-slate-600 dark:text-slate-300 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-900/20',
@@ -40,8 +40,9 @@ export default function Button({
 }: ButtonProps) {
   return (
     <motion.button
-      whileHover={{ scale: disabled || isLoading ? 1 : 1.02 }}
-      whileTap={{ scale: disabled || isLoading ? 1 : 0.98 }}
+      whileHover={{ scale: disabled || isLoading ? 1 : 1.03, y: disabled || isLoading ? 0 : -2 }}
+      whileTap={{ scale: disabled || isLoading ? 1 : 0.97, y: 0 }}
+      transition={{ type: 'spring', stiffness: 400, damping: 22 }}
       className={`inline-flex items-center justify-center gap-2 font-medium transition-all duration-200 cursor-pointer
         ${variants[variant]} ${sizes[size]} 
         ${disabled || isLoading ? 'opacity-60 cursor-not-allowed' : ''} 
