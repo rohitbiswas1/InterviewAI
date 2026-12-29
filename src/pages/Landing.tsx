@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Button from '../components/ui/Button';
+import TiltCard from '../components/ui/TiltCard';
+import Hero3D from '../components/ui/Hero3D';
 import { 
   Sparkles, Mic, Target, BarChart3, Brain, 
   FileText, ArrowRight, Shield
@@ -56,8 +58,13 @@ const containerVariants = {
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
+  hidden: { opacity: 0, y: 28, rotateX: 10 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    rotateX: 0,
+    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] as const },
+  },
 };
 
 export default function Landing() {
@@ -87,6 +94,10 @@ export default function Landing() {
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 bg-grid-pattern" />
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-gradient-to-br from-violet-100/40 via-transparent to-indigo-100/40 rounded-full blur-3xl" />
+        {/* Parallax glow orbs (drift gently; static for reduced motion) */}
+        <div aria-hidden="true" className="orb w-72 h-72 sm:w-96 sm:h-96 -left-24 top-24 bg-violet-500/25 dark:bg-violet-500/20" />
+        <div aria-hidden="true" className="orb orb-slow w-64 h-64 sm:w-80 sm:h-80 -right-20 top-64 bg-fuchsia-500/20 dark:bg-fuchsia-500/15" />
+        <div aria-hidden="true" className="orb w-56 h-56 left-1/3 -bottom-16 bg-indigo-500/20 dark:bg-indigo-500/15" />
         <a
           href="https://github.com/rohitbiswas1"
           target="_blank"
@@ -134,7 +145,14 @@ export default function Landing() {
             </div>
           </motion.div>
 
-
+          {/* Floating 3D glass visual (auto-float on mobile, pointer parallax on PC) */}
+          <motion.div
+            initial={{ opacity: 0, y: 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <Hero3D />
+          </motion.div>
         </div>
       </section>
 
@@ -163,14 +181,16 @@ export default function Landing() {
             className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"
           >
             {features.map((feature) => (
-              <motion.div key={feature.title} variants={itemVariants}>
-                <div className="group p-6 rounded-2xl border border-slate-100 dark:border-slate-800 hover:border-violet-200 dark:hover:border-violet-700 hover:shadow-xl hover:shadow-violet-50 dark:hover:shadow-violet-900/20 transition-all duration-300 bg-white dark:bg-slate-800">
-                  <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${feature.color} flex items-center justify-center text-white mb-4 group-hover:scale-110 transition-transform duration-300`}>
-                    {feature.icon}
+              <motion.div key={feature.title} variants={itemVariants} style={{ transformPerspective: 900 }}>
+                <TiltCard className="rounded-2xl">
+                  <div className="group h-full p-6 rounded-2xl border border-slate-100 dark:border-slate-800 hover:border-violet-200 dark:hover:border-violet-700 hover:shadow-xl hover:shadow-violet-50 dark:hover:shadow-violet-900/20 transition-shadow duration-300 bg-white dark:bg-slate-800">
+                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${feature.color} flex items-center justify-center text-white mb-4 group-hover:scale-110 group-hover:-translate-y-0.5 transition-transform duration-300`}>
+                      {feature.icon}
+                    </div>
+                    <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-2">{feature.title}</h3>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">{feature.description}</p>
                   </div>
-                  <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-2">{feature.title}</h3>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">{feature.description}</p>
-                </div>
+                </TiltCard>
               </motion.div>
             ))}
           </motion.div>

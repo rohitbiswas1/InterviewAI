@@ -40,8 +40,9 @@ export default function Button({
 }: ButtonProps) {
   return (
     <motion.button
-      whileHover={{ scale: disabled || isLoading ? 1 : 1.02 }}
-      whileTap={{ scale: disabled || isLoading ? 1 : 0.98 }}
+      whileHover={{ scale: disabled || isLoading ? 1 : 1.03, y: disabled || isLoading ? 0 : -2 }}
+      whileTap={{ scale: disabled || isLoading ? 1 : 0.97, y: 0 }}
+      transition={{ type: 'spring', stiffness: 400, damping: 22 }}
       className={`inline-flex items-center justify-center gap-2 font-medium transition-all duration-200 cursor-pointer
         ${variants[variant]} ${sizes[size]} 
         ${disabled || isLoading ? 'opacity-60 cursor-not-allowed' : ''} 
