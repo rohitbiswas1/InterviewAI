@@ -81,13 +81,17 @@ Key highlights:
 - [Lucide React](https://lucide.dev/) `^0.383.0` — Icon library
 
 **AI & File Parsing**
-- [Google Gemini API](https://aistudio.google.com/) (`gemini-1.5-flash`) — Question generation & answer evaluation
+- [Google Gemini API](https://aistudio.google.com/) (`gemini-2.5-flash`, called from the backend) — Question generation & answer evaluation
 - [pdfjs-dist](https://mozilla.github.io/pdf.js/) — PDF text extraction
 - [Mammoth](https://github.com/mwilliamson/mammoth.js) — DOCX to plain text conversion
 
+**Backend**
+- [Express](https://expressjs.com/) — API server (`backend/`); holds the Gemini API key server-side and exposes `POST /api/ai/generate`
+- The browser never receives an API key; the frontend calls the backend via `VITE_API_BASE_URL`
+
 **State & Storage**
 - React Context API — Global app state (`AppContext`)
-- `localStorage` — Persistent user registry + session history
+- `localStorage` — Persistent user registry + session history (for now; real auth + database are on the roadmap)
 
 ---
 
@@ -159,13 +163,17 @@ npm install
 
 # 3. Set up your environment variables
 cp .env.example .env
-# Open .env and paste your Gemini API key
+# Open .env and set GEMINI_API_KEY (backend-only secret)
 
-# 4. Start the development server
+# 4. Start the backend (terminal 1) — serves the AI API on port 5000
+npm run dev:server
+
+# 5. Start the frontend (terminal 2)
 npm run dev
 ```
 
-The app will be running at **http://localhost:5173**
+The app will be running at **http://localhost:5173**, calling the backend at
+**http://localhost:5000/api** for AI features. Both must be running locally.
 
 ### Build for Production
 
@@ -181,11 +189,18 @@ npm run preview      # Preview the production build locally
 Create a `.env` file at the project root (copy from `.env.example`):
 
 ```env
-VITE_GEMINI_API_KEY=your_gemini_api_key_here
+# Backend-only secret — read by backend/server.js, never sent to the browser
+GEMINI_API_KEY=your_gemini_api_key_here
+# Optional model override (default: gemini-2.5-flash)
+# GEMINI_MODEL=gemini-2.5-flash
+
+# Frontend: where the browser reaches the backend API
+VITE_API_BASE_URL=http://localhost:5000/api
 ```
 
-> ⚠️ **Never commit your `.env` file.** It is already listed in `.gitignore`.  
-> The `VITE_` prefix is required for Vite to expose the variable to the browser bundle.
+> ⚠️ **Never commit your `.env` file.** It is already listed in `.gitignore`.
+> Only `VITE_`-prefixed variables reach the browser bundle, so secrets such as
+> `GEMINI_API_KEY` must never use that prefix.
 
 ---
 
@@ -219,7 +234,7 @@ The following issues were identified and resolved from the original codebase:
 
 | # | Issue | Fix Applied |
 |---|---|---|
-| 1 | **Hardcoded Gemini API key** in source code | Removed — key now loaded via `VITE_GEMINI_API_KEY` env var |
+| 1 | **Gemini API key exposed to the browser** | Key moved server-side: backend reads `GEMINI_API_KEY` from env and proxies AI calls via `POST /api/ai/generate` |
 | 2 | **`file.text()` on binary PDF/DOCX** (returned garbage bytes) | Switched to `pdfjs-dist` for PDFs and `mammoth` for DOCX files |
 | 3 | **Fake auth creating a new account on every login** | Persistent user registry in `localStorage` with password hashing |
 | 4 | **`useEffect` infinite loop** in `AppContext` | Stabilised `refreshAnalyticsInternal` using a `userRef` pattern |
@@ -227,6 +242,17 @@ The following issues were identified and resolved from the original codebase:
 | 6 | **`lucide-react: ^1.16.0`** (non-existent version) | Corrected to `^0.383.0` |
 
 ---
+
+## 📸 Screenshots
+
+_Screenshots and a demo video are pending — they will be added from the live app._
+
+## 🗺️ Roadmap
+
+- Real authentication + database (replace `localStorage` accounts/history)
+- End-to-end ATS / job-description matching flow
+- Voice mock interviews and an application tracker
+- Screenshots + 60-second demo video
 
 ## 🤝 Contributing
 

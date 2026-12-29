@@ -2,13 +2,13 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../contexts/AppContext';
-import { generateInterviewQuestions, evaluateAnswer, isMissingApiKey, setRuntimeApiKey } from '../services/gemini';
+import { generateInterviewQuestions, evaluateAnswer } from '../services/gemini';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import {
   Mic, Send, Sparkles, Clock, CheckCircle, Loader2,
   ChevronRight, Play, StopCircle, RotateCcw, Target,
-  MessageSquare, AlertTriangle
+  MessageSquare
 } from 'lucide-react';
 import type { Interview, InterviewQuestion, AnswerEvaluation, ChatMessage } from '../types';
 
@@ -34,8 +34,6 @@ export default function InterviewPage() {
   const [currentInterview, setCurrentInterview] = useState<Interview | null>(null);
   const [allEvaluations, setAllEvaluations] = useState<AnswerEvaluation[]>([]);
   const [isRecording, setIsRecording] = useState(false);
-  const [apiKeyInput, setApiKeyInput] = useState('');
-  const [apiSaved, setApiSaved] = useState(false);
 
   const recognitionRef = useRef<any>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -162,10 +160,6 @@ export default function InterviewPage() {
       setError('Please select a resume and job description.');
       return;
     }
-    if (isMissingApiKey()) {
-      setError('No Gemini API key is set. Paste your API key above, then try again.');
-      return;
-    }
     setError('');
     setLoading(true);
     try {
@@ -178,7 +172,7 @@ export default function InterviewPage() {
       );
 
       if (!Array.isArray(generated) || generated.length === 0) {
-        throw new Error('The AI returned no questions. Try again or check the API key/quota.');
+        throw new Error('The AI returned no questions. Try again in a moment.');
       }
 
       setQuestions(generated);
@@ -388,30 +382,6 @@ export default function InterviewPage() {
         <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">AI Mock Interview</h1>
         <p className="text-slate-500 dark:text-slate-400 mt-1">Practice with an AI interviewer that adapts to your profile</p>
       </motion.div>
-
-      {isMissingApiKey() && (
-        <div className="mt-4 p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-1" />
-            <div className="flex-1">
-              <div className="mb-2"><strong>Missing API key.</strong> Paste your Gemini API key to continue.</div>
-              <div className="flex gap-2">
-                <input value={apiKeyInput} onChange={e => setApiKeyInput(e.target.value)}
-                  placeholder="Paste Gemini API key"
-                  className="flex-1 px-3 py-2 rounded-xl border border-amber-200 text-sm bg-white" />
-                <button className="px-3 py-2 rounded bg-amber-500 text-white text-sm"
-                  onClick={() => { if (apiKeyInput.trim()) { setRuntimeApiKey(apiKeyInput.trim()); setApiSaved(true); } }}>
-                  Save
-                </button>
-              </div>
-              <p className="text-xs text-slate-500 mt-2">
-                Get a key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="underline">aistudio.google.com/apikey</a>
-              </p>
-              {apiSaved && <p className="text-xs text-emerald-600 mt-1">✓ API key saved.</p>}
-            </div>
-          </div>
-        </div>
-      )}
 
       <div className="grid lg:grid-cols-3 gap-6 mt-6">
         {/* ── Setup / Progress Panel ── */}

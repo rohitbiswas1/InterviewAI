@@ -223,7 +223,7 @@ export default function Landing() {
               Ready to Land Your Dream Job?
             </h2>
             <p className="text-violet-200 text-lg mb-8 max-w-lg mx-auto">
-              Join thousands of professionals who use InterviewAI to prepare for interviews at top companies.
+              Upload your resume, match it against a job description, and practice with AI mock interviews before the real thing.
             </p>
             <Link to="/auth">
               <Button size="lg" className="bg-white text-violet-700 hover:bg-slate-100 shadow-xl">
